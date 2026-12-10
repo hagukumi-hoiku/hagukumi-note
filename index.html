@@ -1956,10 +1956,11 @@ async function loadMyTasks() {
           const kiEndLastDay = new Date(kiEndYear, kiEnd, 0); // 期末月の末日
           const kiStartShow = new Date(kiEndLastDay); kiStartShow.setDate(kiStartShow.getDate() - 13); // 2週間前
           // 翌月第1週月曜を期限とする
-          const nextMon1st = new Date(kiEndYear, kiEnd, 1); // 翌月1日
+          let nextMon1st = new Date(kiEndYear, kiEnd, 1); // 翌月1日
           const dow = nextMon1st.getDay();
           const toMon = dow === 0 ? 1 : dow === 1 ? 0 : 8 - dow;
           nextMon1st.setDate(nextMon1st.getDate() + toMon);
+          nextMon1st = adjustDeadlineForHoliday(nextMon1st, null); // 休日なら前の平日へ繰り上げ
           // 表示条件：今日が表示開始日以降かつ期限前
           const todayD = new Date(); todayD.setHours(0,0,0,0);
           // 月表示が期末月または翌月の場合も表示（月セレクト連動）
@@ -1990,7 +1991,7 @@ async function loadMyTasks() {
           // 年度末振り返り（第4期=3月末が基準）
           if (ki === 4) {
             const nendoEndShow = new Date(dispNendo + 1, 2, 15); // 3月15日から表示
-            const nendoEndDl = new Date(dispNendo + 1, 3, 0 + 7); // 翌4月第1週（約4/7）
+            const nendoEndDl = adjustDeadlineForHoliday(new Date(dispNendo + 1, 3, 0 + 7), null); // 翌4月第1週（約4/7）。休日なら前の平日へ繰り上げ
             const isMarApr = (dispMonth === 3 || dispMonth === 4);
             const isNendoOverdue = todayD > nendoEndDl;
             if ((isMarApr || isNendoOverdue) && todayD >= nendoEndShow) {
