@@ -1948,19 +1948,34 @@ async function loadMyTasks() {
         const kiStr = MASTER.kihon && MASTER.kihon['期設定'] || '';
         let kiSettings = null; try { kiSettings = JSON.parse(kiStr); } catch(e) {}
         const KI_DEF = [{s:4,e:7},{s:8,e:11},{s:12,e:2},{s:3,e:3}];
+        // 「振り返り期限設定」の年間振り返り（表示開始の日数・期限タイプ・期限の日/週）を使う
+        const furiNs = getFuriSettings();
+        const nsShowBefore = furiNs['ns_showbefore'] !== undefined ? furiNs['ns_showbefore'] : 14;
+        const nsDlType = furiNs['ns_dltype'] || 'next_week';
+        const nsDlNum = furiNs['ns_deadlineweek'] !== undefined ? furiNs['ns_deadlineweek'] : 1;
         [1,2,3,4].forEach(function(ki) {
           const kiDef = kiSettings ? kiSettings[ki-1] : KI_DEF[ki-1];
           const kiEnd = kiDef ? kiDef.e : KI_DEF[ki-1].e;
           // 期末月の最終日を計算（年度をまたぐ場合も考慮）
           const kiEndYear = (kiEnd < 4) ? dispNendo + 1 : dispNendo;
           const kiEndLastDay = new Date(kiEndYear, kiEnd, 0); // 期末月の末日
-          const kiStartShow = new Date(kiEndLastDay); kiStartShow.setDate(kiStartShow.getDate() - 13); // 2週間前
-          // 翌月第1週月曜を期限とする
-          let nextMon1st = new Date(kiEndYear, kiEnd, 1); // 翌月1日
-          const dow = nextMon1st.getDay();
-          const toMon = dow === 0 ? 1 : dow === 1 ? 0 : 8 - dow;
-          nextMon1st.setDate(nextMon1st.getDate() + toMon);
-          nextMon1st = adjustDeadlineForHoliday(nextMon1st, null); // 休日なら前の平日へ繰り上げ
+          // 期限（nextMon1st）と、表示開始日の計算に使う基準日（kiBase）を、設定の「期限タイプ」で決める
+          //  same_day  : 期終了月の〇日が期限。基準日＝期限日（その〇日前から表示）
+          //  next_week : 期終了翌月 第〇週月曜が期限。基準日＝期末月の末日
+          let nextMon1st, kiBase;
+          if (nsDlType === 'same_day') {
+            const dayN = Math.min(Math.max(parseInt(nsDlNum) || 1, 1), kiEndLastDay.getDate());
+            nextMon1st = adjustDeadlineForHoliday(new Date(kiEndYear, kiEnd - 1, dayN), null); // 休日なら前の平日へ繰り上げ
+            kiBase = nextMon1st;
+          } else {
+            nextMon1st = new Date(kiEndYear, kiEnd, 1); // 翌月1日
+            const dow = nextMon1st.getDay();
+            const toMon = dow === 0 ? 1 : dow === 1 ? 0 : 8 - dow;
+            nextMon1st.setDate(nextMon1st.getDate() + toMon + ((parseInt(nsDlNum) || 1) - 1) * 7);
+            nextMon1st = adjustDeadlineForHoliday(nextMon1st, null); // 休日なら前の平日へ繰り上げ
+            kiBase = kiEndLastDay;
+          }
+          const kiStartShow = new Date(kiBase); kiStartShow.setDate(kiStartShow.getDate() - nsShowBefore);
           // 表示条件：今日が表示開始日以降かつ期限前
           const todayD = new Date(); todayD.setHours(0,0,0,0);
           // 月表示が期末月または翌月の場合も表示（月セレクト連動）
@@ -3348,7 +3363,7 @@ function updateFuriPreview(){
       else prevText = '⇒ 当月'+showBefore+'日から表示、翌月 第'+val+'週月曜が期限';
     } else {
       sufText = '日';
-      if(prefix==='ns') prevText = '⇒ 期終了の'+showBefore+'日前から表示、期終了月の '+val+'日が期限';
+      if(prefix==='ns') prevText = '⇒ 期終了月の '+val+'日が期限、その'+showBefore+'日前から表示';
       else prevText = '⇒ 当月'+showBefore+'日から表示、当月 '+val+'日が期限';
     }
     if(sufEl) sufEl.textContent = sufText;
