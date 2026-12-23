@@ -3537,10 +3537,15 @@ const _dispN=s=>{ // 表示用：姓名間に全角スペース1つ（既にス�
   const n=String(s||'').replace(/[\s\u3000]+/g,'');
   return n; // 表示はそのまま（フォームにスペース入りで保存されているため）
 };
+// 週案の検索キー。1月は月を「01」にする（「1月第1週」=11、「1月第2週」=12 が、11月・12月の月案キーと同じになるため）
+function suKey(nendo, cls, month, week) {
+  const m = String(month) === '1' ? '01' : month;
+  return `${nendo}${cls}${m}${week}`;
+}
 const DB_CFGS={
   ns:{type:'nensyuu',label:r=>`${r['対象年度']||''}年度 ${r['対象クラス']||''}クラス`,key:r=>`${r['対象年度']}${_normN(r['対象クラス'])}`},
   gu:{type:'getsuan',label:r=>`${r['対象クラス']||''} ${r['対象月']||''}月`,key:r=>`${r['対象年度']}${_normN(r['対象クラス'])}${r['対象月']}`},
-  su:{type:'shuuan',label:r=>`${r['対象クラス']||''} ${r['対象月']||''}月 第${r['対象週']||''}週`,key:r=>`${r['対象年度']}${_normN(r['対象クラス'])}${r['対象月']}${r['対象週']}`},
+  su:{type:'shuuan',label:r=>`${r['対象クラス']||''} ${r['対象月']||''}月 第${r['対象週']||''}週`,key:r=>suKey(r['対象年度'],_normN(r['対象クラス']),r['対象月'],r['対象週'])},
   ni:{type:'nisshi',label:r=>`${r['対象日付']||''} ${r['クラス名']||''}`,key:r=>`${r['対象日付']}${_normN(r['クラス名'])}`},
   ko:{type:'kobetsu',label:r=>`${r['対象クラス']||''} ${r['対象月']||''}月 ${r['園児名']||''}`,key:r=>`${r['対象年度']}${_normN(r['対象クラス'])}${r['対象月']}${_normN(r['園児名'])}`},
   ka:{type:'kansatsu',label:r=>`${r['対象クラス']||''} ${r['対象月']||''}月 ${r['園児名']||''}`,key:r=>`${r['対象年度']}${_normN(r['対象クラス'])}${r['対象月']}${_normN(r['園児名'])}`},
@@ -6272,7 +6277,7 @@ async function openPrintPreview(type){
   const keyMap={
     nensyuu: nendo+cls,
     getsuan: nendo+cls+month,
-    shuuan:  nendo+cls+month+(document.getElementById('pr_week')?.value||''),
+    shuuan:  suKey(nendo,cls,month,document.getElementById('pr_week')?.value||''),
     nisshi:  (document.getElementById('pr_date')?.value||'')+cls,
   };
   const key=keyMap[type]||'';
@@ -6462,7 +6467,7 @@ async function openPrintPreviewShuuanNisshi(mode){
     const week=document.getElementById('pr_shuuan_week')?.value||'';
     if(!week){showToast('⚠️ 週を選択してください','error');return;}
     if(!month){showToast('⚠️ 月を選択してください','error');return;}
-    key=nendo+cls+month+week;
+    key=suKey(nendo,cls,month,week);
   } else {
     const date=document.getElementById('pr_shuuan_date')?.value||'';
     if(!date){showToast('⚠️ 日付を入力してください','error');return;}
@@ -6481,7 +6486,7 @@ async function openPrintPreviewShuuanNisshi(mode){
     const toMon=d_dow===0?-6:1-d_dow;
     const dMon=new Date(d); dMon.setDate(d.getDate()+toMon);
     const weekNum=Math.round((dMon-altFM)/(7*86400000))+1;
-    key=nendo+cls+(month||String(mo))+weekNum;
+    key=suKey(nendo,cls,month||String(mo),weekNum);
   }
 
   if(SESSION.token==='demo'){
@@ -7154,7 +7159,7 @@ async function applyFuri(prefix, ki) {
     var cls   = document.getElementById('su_class')?.value || '';
     var month = document.getElementById('su_month')?.value || '';
     var week  = document.getElementById('su_week')?.value || '';
-    bodyKey   = nendo + cls + month + week;
+    bodyKey   = suKey(nendo, cls, month, week);
     furiField = document.getElementById('su_furikaeri')?.value || '';
     label     = '週案 週振り返り（' + cls + ' ' + month + '月第' + week + '週）';
   } else if (prefix === 'ns' && ki === 'nendo') {
