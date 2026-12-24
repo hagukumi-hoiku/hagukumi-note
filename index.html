@@ -4542,11 +4542,12 @@ function onSuWeekChange() {
   if (!week || !month || !dateEl) return;
   // 月の第N週の月曜日を計算
   // 「第1週」=その月の最初の月曜日（月をまたぐ場合：1日の曜日から逆算）
-  const firstDay = new Date(nendo, month - 1, 1);
+  const year = month <= 3 ? nendo + 1 : nendo; // 1〜3月は年度の翌年
+  const firstDay = new Date(year, month - 1, 1);
   const dow = firstDay.getDay(); // 0=日, 1=月, ...
   // 月の第1月曜：1日が月曜なら1日、それ以外は翌月曜
   const toNextMon = dow === 0 ? 1 : dow === 1 ? 0 : 8 - dow;
-  const firstMon = new Date(nendo, month - 1, 1 + toNextMon);
+  const firstMon = new Date(year, month - 1, 1 + toNextMon);
   // ただし、1日より前の月曜（前月末の月曜）が第1週になる場合の考慮
   // → 1日が火〜日の場合、前週月曜を第1週扱いとする（4月1週が3月末月曜になるケース）
   const altFirstMon = new Date(firstDay);
